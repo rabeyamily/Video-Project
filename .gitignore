@@ -1,0 +1,34 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Environment and secrets
+.env
+.env.local
+.env.*.local
+
+# Dependencies (Node/npm if you add tooling)
+node_modules/
+
+# Logs and caches
+*.log
+npm-debug.log*
+.cache/
+
+# Editor / IDE
+*.swp
+*.swo
+*~
+.idea/
+*.sublime-*
+
+# Build output (if you add a bundler later)
+dist/
+build/
+*.local
