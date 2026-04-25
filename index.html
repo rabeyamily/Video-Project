@@ -21,10 +21,16 @@
       <span class="nav-title">a day in two lives</span>
     </div>
     <ul class="nav-links">
+      <li>
+        <a href="#hero" class="nav-home" aria-label="Home — back to the landing page">
+          <svg class="nav-home-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V10.5z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
+            <path d="M9 21v-6a1.5 1.5 0 011.5-1.5h3A1.5 1.5 0 0115 15v6" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </a>
+      </li>
       <li><a href="#story">the story</a></li>
-      <li><a href="#morning">morning</a></li>
-      <li><a href="#afternoon">afternoon</a></li>
-      <li><a href="#evening">evening</a></li>
+      <li><a href="#the-day">the day</a></li>
       <li><a href="#capture">capture</a></li>
     </ul>
   </nav>
@@ -83,8 +89,29 @@
     </div>
   </section>
 
-  <!-- ═══════════════════════════════════════════ MORNING ══ -->
-  <section class="time-section" id="morning" data-period="morning">
+  <!-- ═══════════════════════════════════════════ THE DAY (carousel) ══ -->
+  <section class="day-wrap" id="the-day" aria-label="The day: morning, afternoon, evening">
+    <div class="day-master-head">
+      <p class="day-master-label">the day</p>
+      <p class="day-master-sub">three chapters — flip through each part</p>
+      <div class="day-pager" role="group" aria-label="Part of the day">
+        <button type="button" class="day-pager-fab day-pager-prev" id="dayPagerPrev" aria-label="Previous part of the day">‹</button>
+        <div class="day-pager-mid">
+          <span class="day-pager-chapter" id="dayPagerChapter">i. morning</span>
+          <div class="day-dots" id="dayDots" role="tablist" aria-label="Chapters">
+            <button type="button" class="day-dot is-active" data-day-index="0" role="tab" aria-selected="true" aria-label="morning">1</button>
+            <button type="button" class="day-dot" data-day-index="1" role="tab" aria-selected="false" aria-label="afternoon">2</button>
+            <button type="button" class="day-dot" data-day-index="2" role="tab" aria-selected="false" aria-label="evening">3</button>
+          </div>
+        </div>
+        <button type="button" class="day-pager-fab day-pager-next" id="dayPagerNext" aria-label="Next part of the day">›</button>
+      </div>
+    </div>
+
+    <div class="day-slides-viewport" id="daySlidesViewport" tabindex="0" aria-label="Swipe or use arrow keys to change part of the day">
+      <div class="day-slides-track" id="daySlidesTrack" style="transform: translateX(0)">
+
+  <div class="day-slide time-section" id="morning" data-period="morning" data-day-index="0" aria-hidden="false">
     <div class="time-header">
       <div class="time-tag">i.</div>
       <h2 class="time-title">morning</h2>
@@ -173,10 +200,9 @@
         <div class="vote-result" id="vote-morning-result" style="display:none;"></div>
       </div>
     </div>
-  </section>
+  </div>
 
-  <!-- ═══════════════════════════════════════════ AFTERNOON ══ -->
-  <section class="time-section section-alt" id="afternoon" data-period="afternoon">
+  <div class="day-slide time-section section-alt" id="afternoon" data-period="afternoon" data-day-index="1" aria-hidden="true">
     <div class="time-header">
       <div class="time-tag">ii.</div>
       <h2 class="time-title">afternoon</h2>
@@ -260,10 +286,9 @@
         <div class="vote-result" id="vote-afternoon-result" style="display:none;"></div>
       </div>
     </div>
-  </section>
+  </div>
 
-  <!-- ═══════════════════════════════════════════ EVENING ══ -->
-  <section class="time-section" id="evening" data-period="evening">
+  <div class="day-slide time-section" id="evening" data-period="evening" data-day-index="2" aria-hidden="true">
     <div class="time-header">
       <div class="time-tag">iii.</div>
       <h2 class="time-title">evening</h2>
@@ -345,6 +370,10 @@
           </button>
         </div>
         <div class="vote-result" id="vote-evening-result" style="display:none;"></div>
+      </div>
+    </div>
+  </div>
+
       </div>
     </div>
   </section>

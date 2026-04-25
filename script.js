@@ -13,10 +13,15 @@ const state = {
   flashOn: false,
   cameraStream: null,
   facingMode: 'user',
-  capturedDataURL: null
+  capturedDataURL: null,
+  daySlideInView: false
 };
 
 const PERIODS  = ['morning', 'afternoon', 'evening'];
+const DAY_CHAPTER_LABELS = [
+  'i. morning', 'ii. afternoon', 'iii. evening'
+];
+let daySlideIndex = 0;
 const PERSONS  = ['avani', 'asemai'];
 const OPPOSITE = { avani: 'asemai', asemai: 'avani' };
 
@@ -30,14 +35,67 @@ window.addEventListener('scroll', () => {
   }
 });
 
-/* ─── SMOOTH SECTION LINKS ──────────────────────────────── */
+/* ─── SMOOTH SECTION LINKS + DEEP-LINKS TO A PART OF THE DAY ─ */
 document.querySelectorAll('a[href^="#"]').forEach(a => {
   a.addEventListener('click', e => {
+    const id = a.getAttribute('href').replace(/^#/, '');
+    if (PERIODS.includes(id)) {
+      e.preventDefault();
+      setDaySlide(PERIODS.indexOf(id), { scrollToDay: true, updateHash: true });
+      return;
+    }
     e.preventDefault();
     const target = document.querySelector(a.getAttribute('href'));
     if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 });
+
+/* ─── “THE DAY” CAROUSEL ─────────────────────────────────── */
+function setDaySlide(i, { scrollToDay = false, updateHash = false } = {}) {
+  const n = PERIODS.length;
+  const idx = ((i % n) + n) % n;
+  daySlideIndex = idx;
+  const track = document.getElementById('daySlidesTrack');
+  if (track) {
+    track.style.transform = `translateX(-${idx * 100}%)`;
+  }
+  const chapterEl = document.getElementById('dayPagerChapter');
+  if (chapterEl) {
+    chapterEl.textContent = DAY_CHAPTER_LABELS[idx];
+  }
+  document.querySelectorAll('.day-dot').forEach((dot, dIdx) => {
+    const on = dIdx === idx;
+    dot.classList.toggle('is-active', on);
+    dot.setAttribute('aria-selected', on);
+  });
+  document.querySelectorAll('.day-slide').forEach((slide, sIdx) => {
+    slide.setAttribute('aria-hidden', sIdx !== idx);
+  });
+  if (updateHash && history.replaceState) {
+    const next = `#${PERIODS[idx]}`;
+    if (location.hash !== next) {
+      history.replaceState(null, '', next);
+    }
+  }
+  if (scrollToDay) {
+    const dayEl = document.getElementById('the-day');
+    if (dayEl) dayEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function daySlideNext() {
+  setDaySlide(daySlideIndex + 1, { updateHash: true });
+}
+function daySlidePrev() {
+  setDaySlide(daySlideIndex - 1, { updateHash: true });
+}
+
+function initDayFromHash() {
+  const h = location.hash.replace(/^#/, '');
+  if (PERIODS.includes(h)) {
+    setDaySlide(PERIODS.indexOf(h), { updateHash: false });
+  }
+}
 
 /* ═══════════════════════════════════════════════════════════
    VIDEO PLAYBACK
@@ -425,6 +483,16 @@ document.addEventListener('keydown', e => {
     const v = document.getElementById('lightboxVideo');
     v.paused ? v.play() : v.pause();
   }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    const t = e.target;
+    if (t && (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement)) return;
+    if (t && t.isContentEditable) return;
+    if (document.getElementById('lightbox').style.display === 'flex') return;
+    if (!state.daySlideInView) return;
+    e.preventDefault();
+    if (e.key === 'ArrowLeft') daySlidePrev();
+    else daySlideNext();
+  }
 });
 
 /* ─── INTERSECTION OBSERVER: lazy-load card videos ──────── */
@@ -446,7 +514,44 @@ document.querySelectorAll('.card-video').forEach(v => vidObserver.observe(v));
 /* ─── INIT ───────────────────────────────────────────────── */
 document.addEventListener('DOMContentLoaded', () => {
   updateScoreboard();
-
+  initDayFromHash();
+  const dayWrap = document.getElementById('the-day');
+  const prevBtn = document.getElementById('dayPagerPrev');
+  const nextBtn = document.getElementById('dayPagerNext');
+  if (prevBtn) prevBtn.addEventListener('click', daySlidePrev);
+  if (nextBtn) nextBtn.addEventListener('click', daySlideNext);
+  document.querySelectorAll('.day-dot').forEach(dot => {
+    dot.addEventListener('click', () => {
+      const j = parseInt(dot.getAttribute('data-day-index'), 10);
+      if (!Number.isNaN(j)) setDaySlide(j, { updateHash: true });
+    });
+  });
+  window.addEventListener('hashchange', initDayFromHash);
+  if (dayWrap) {
+    new IntersectionObserver(
+      (entries) => {
+        const e = entries[0];
+        state.daySlideInView = e.isIntersecting && e.intersectionRatio > 0.2;
+      },
+      { threshold: [0, 0.15, 0.2, 0.5, 1] }
+    ).observe(dayWrap);
+  }
+  const vp = document.getElementById('daySlidesViewport');
+  if (vp) {
+    let touchX = null;
+    vp.addEventListener('touchstart', te => {
+      touchX = te.changedTouches[0].screenX;
+    }, { passive: true });
+    vp.addEventListener('touchend', te => {
+      if (touchX == null) return;
+      const dx = te.changedTouches[0].screenX - touchX;
+      if (Math.abs(dx) > 50) {
+        if (dx < 0) daySlideNext();
+        else daySlidePrev();
+      }
+      touchX = null;
+    }, { passive: true });
+  }
   const heroVid = document.getElementById('heroVideo');
   if (heroVid) {
     heroVid.addEventListener('error', () => {
