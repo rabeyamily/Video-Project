@@ -14,13 +14,12 @@ const state = {
   cameraStream: null,
   facingMode: 'user',
   capturedDataURL: null,
-  daySlideInView: false
+  daySlideInView: false,
+  polaroidFrameColor: '#f8f3e8'
 };
 
+const APP_FILE_SLUG = 'a-day-in-two-lives';
 const PERIODS  = ['morning', 'afternoon', 'evening'];
-const DAY_CHAPTER_LABELS = [
-  'i. morning', 'ii. afternoon', 'iii. evening'
-];
 let daySlideIndex = 0;
 const PERSONS  = ['avani', 'asemai'];
 const OPPOSITE = { avani: 'asemai', asemai: 'avani' };
@@ -58,10 +57,6 @@ function setDaySlide(i, { scrollToDay = false, updateHash = false } = {}) {
   const track = document.getElementById('daySlidesTrack');
   if (track) {
     track.style.transform = `translateX(-${idx * 100}%)`;
-  }
-  const chapterEl = document.getElementById('dayPagerChapter');
-  if (chapterEl) {
-    chapterEl.textContent = DAY_CHAPTER_LABELS[idx];
   }
   document.querySelectorAll('.day-dot').forEach((dot, dIdx) => {
     const on = dIdx === idx;
@@ -269,6 +264,11 @@ async function startCamera() {
     state.cameraStream = stream;
     const vid = document.getElementById('viewfinderVideo');
     vid.srcObject = stream;
+    if (state.facingMode === 'user') {
+      vid.classList.add('viewfinder--mirror');
+    } else {
+      vid.classList.remove('viewfinder--mirror');
+    }
     vid.play();
     indicator.classList.add('active');
     if (startWrap) startWrap.style.display = 'none';
@@ -343,6 +343,85 @@ function captureFrame(videoEl) {
   triggerEjectAnimation();
 }
 
+const DEFAULT_POLAROID_FRAME = '#f8f3e8';
+
+function relativeLuminanceFromHex(hex) {
+  const m = /^#?([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})$/i.exec((hex || '').trim());
+  if (!m) return 0.85;
+  const lin = s => {
+    const v = parseInt(s, 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  const r = lin(m[1]);
+  const g = lin(m[2]);
+  const b = lin(m[3]);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function polaroidInkForFrame(frameHex) {
+  const L = relativeLuminanceFromHex(frameHex);
+  if (L < 0.4) {
+    return { main: '#f8f3e8', sub: 'rgba(240,232,220,0.95)' };
+  }
+  return { main: '#3a2e20', sub: '#5a4a38' };
+}
+
+function getPolaroidFrameColor() {
+  return state.polaroidFrameColor || DEFAULT_POLAROID_FRAME;
+}
+
+function syncPolaroidFrameShell() {
+  const el = document.getElementById('polaroidFrame');
+  const input = document.getElementById('polaroidFrameColorInput');
+  if (el) el.style.background = getPolaroidFrameColor();
+  if (input) {
+    const c = getPolaroidFrameColor();
+    if (/^#([0-9a-fA-F]{6})$/.test(c)) {
+      input.value = c[0] === '#' ? c : `#${c}`;
+    }
+  }
+}
+
+function setPolaroidFrameColor(hex) {
+  if (!hex) return;
+  const raw = (hex + '').trim();
+  const h = raw[0] === '#' ? raw : `#${raw}`;
+  if (!/^#([0-9a-fA-F]{6})$/.test(h)) return;
+  state.polaroidFrameColor = h;
+  syncPolaroidFrameShell();
+  if (state.capturedDataURL) {
+    renderPolaroid(state.capturedDataURL);
+  }
+}
+
+function initPolaroidFrameColorUI() {
+  const picker = document.getElementById('polaroidFramePicker');
+  if (!picker) return;
+  const swatches = picker.querySelectorAll('.polaroid-swatch[data-color]');
+  const customInput = document.getElementById('polaroidFrameColorInput');
+
+  swatches.forEach(btn => {
+    btn.addEventListener('click', () => {
+      setPolaroidFrameColor(btn.getAttribute('data-color'));
+      swatches.forEach(b => {
+        const on = b === btn;
+        b.classList.toggle('is-selected', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    });
+  });
+
+  if (customInput) {
+    customInput.addEventListener('input', () => {
+      setPolaroidFrameColor(customInput.value);
+      swatches.forEach(b => {
+        b.classList.remove('is-selected');
+        b.setAttribute('aria-pressed', 'false');
+      });
+    });
+  }
+}
+
 /* ─── RENDER POLAROID CANVAS ─────────────────────────────── */
 function renderPolaroid(imgDataURL) {
   const img = new Image();
@@ -360,8 +439,10 @@ function renderPolaroid(imgDataURL) {
     canvas.width  = CW;
     canvas.height = CH;
     const ctx = canvas.getContext('2d');
+    const frame = getPolaroidFrameColor();
+    const ink = polaroidInkForFrame(frame);
 
-    ctx.fillStyle = '#f8f3e8';
+    ctx.fillStyle = frame;
     ctx.fillRect(0, 0, CW, CH);
 
     ctx.drawImage(img, PAD_SIDE, PAD_TOP, IW, IH);
@@ -369,20 +450,21 @@ function renderPolaroid(imgDataURL) {
     const now = new Date();
     const ts  = formatTimestamp(now);
 
-    ctx.font = '600 28px "Caveat", cursive';
-    ctx.fillStyle = '#3a2e20';
+    ctx.font = '600 30px "Caveat", cursive';
+    ctx.fillStyle = ink.main;
     ctx.textAlign = 'center';
-    ctx.fillText(ts, CW / 2, IH + PAD_TOP + 36);
+    ctx.fillText(ts, CW / 2, IH + PAD_TOP + 38);
 
     const note = document.getElementById('polaroidNote').value.trim();
     if (note) {
-      ctx.font = '400 22px "Caveat", cursive';
-      ctx.fillStyle = '#5a4a38';
-      ctx.fillText(note, CW / 2, IH + PAD_TOP + 64);
+      ctx.font = '400 24px "Caveat", cursive';
+      ctx.fillStyle = ink.sub;
+      ctx.fillText(note, CW / 2, IH + PAD_TOP + 66);
     }
 
     const outputDiv = document.getElementById('polaroidOutput');
     outputDiv.style.display = 'block';
+    syncPolaroidFrameShell();
     outputDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
     document.getElementById('polaroidNote').oninput = () => {
@@ -397,22 +479,24 @@ function renderPolaroid(imgDataURL) {
 function updatePolaroidNote(ctx, CW, CH, IH, PAD_TOP, PAD_SIDE, IW) {
   if (!state.lastCtx) return;
   const { ctx: c, CW: cw, CH: ch, IH: ih, PAD_TOP: pt, PAD_SIDE: ps, IW: iw, img } = state.lastCtx;
+  const frame = getPolaroidFrameColor();
+  const ink = polaroidInkForFrame(frame);
 
-  c.fillStyle = '#f8f3e8';
+  c.fillStyle = frame;
   c.fillRect(0, ih + pt + 8, cw, ch - (ih + pt + 8));
 
   const now  = new Date();
   const ts   = formatTimestamp(now);
-  c.font = '600 28px "Caveat", cursive';
-  c.fillStyle = '#3a2e20';
+  c.font = '600 30px "Caveat", cursive';
+  c.fillStyle = ink.main;
   c.textAlign = 'center';
-  c.fillText(ts, cw / 2, ih + pt + 36);
+  c.fillText(ts, cw / 2, ih + pt + 38);
 
   const note = document.getElementById('polaroidNote').value.trim();
   if (note) {
-    c.font = '400 22px "Caveat", cursive';
-    c.fillStyle = '#5a4a38';
-    c.fillText(note, cw / 2, ih + pt + 64);
+    c.font = '400 24px "Caveat", cursive';
+    c.fillStyle = ink.sub;
+    c.fillText(note, cw / 2, ih + pt + 66);
   }
 }
 
@@ -425,8 +509,8 @@ function downloadPolaroid() {
   const now     = new Date();
   const ts      = now.toISOString().slice(0, 10);
   const name    = note
-    ? `polaroid-${ts}-${note.replace(/\s+/g,'-').replace(/[^a-z0-9\-]/gi,'').slice(0,20)}.png`
-    : `polaroid-${ts}.png`;
+    ? `${APP_FILE_SLUG}-${ts}-${note.replace(/\s+/g,'-').replace(/[^a-z0-9\-]/gi,'').slice(0,20)}.png`
+    : `${APP_FILE_SLUG}-${ts}.png`;
 
   const link = document.createElement('a');
   link.download = name;
@@ -559,4 +643,5 @@ document.addEventListener('DOMContentLoaded', () => {
         'linear-gradient(135deg, #2b3d52 0%, #4a7fa0 50%, #2b3d52 100%)';
     });
   }
+  initPolaroidFrameColorUI();
 });

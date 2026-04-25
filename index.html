@@ -96,13 +96,10 @@
       <p class="day-master-sub">three chapters — flip through each part</p>
       <div class="day-pager" role="group" aria-label="Part of the day">
         <button type="button" class="day-pager-fab day-pager-prev" id="dayPagerPrev" aria-label="Previous part of the day">‹</button>
-        <div class="day-pager-mid">
-          <span class="day-pager-chapter" id="dayPagerChapter">i. morning</span>
-          <div class="day-dots" id="dayDots" role="tablist" aria-label="Chapters">
-            <button type="button" class="day-dot is-active" data-day-index="0" role="tab" aria-selected="true" aria-label="morning">1</button>
-            <button type="button" class="day-dot" data-day-index="1" role="tab" aria-selected="false" aria-label="afternoon">2</button>
-            <button type="button" class="day-dot" data-day-index="2" role="tab" aria-selected="false" aria-label="evening">3</button>
-          </div>
+        <div class="day-dots" id="dayDots" role="tablist" aria-label="Chapters">
+          <button type="button" class="day-dot is-active" data-day-index="0" role="tab" aria-selected="true" aria-label="morning">1</button>
+          <button type="button" class="day-dot" data-day-index="1" role="tab" aria-selected="false" aria-label="afternoon">2</button>
+          <button type="button" class="day-dot" data-day-index="2" role="tab" aria-selected="false" aria-label="evening">3</button>
         </div>
         <button type="button" class="day-pager-fab day-pager-next" id="dayPagerNext" aria-label="Next part of the day">›</button>
       </div>
@@ -448,6 +445,20 @@
     <!-- Output Polaroid Area -->
     <div class="polaroid-output" id="polaroidOutput" style="display:none;">
       <div class="output-title">your polaroid</div>
+      <div class="polaroid-frame-picker" id="polaroidFramePicker" aria-label="Frame color options">
+        <span class="polaroid-frame-picker-label">frame color</span>
+        <div class="polaroid-frame-swatches">
+          <button type="button" class="polaroid-swatch is-selected" data-color="#f8f3e8" style="--sw: #f8f3e8" aria-pressed="true" aria-label="Cream" title="cream"></button>
+          <button type="button" class="polaroid-swatch" data-color="#e8ddc8" style="--sw: #e8ddc8" aria-pressed="false" aria-label="Paper" title="paper"></button>
+          <button type="button" class="polaroid-swatch" data-color="#dce8f0" style="--sw: #dce8f0" aria-pressed="false" aria-label="Ice blue" title="ice blue"></button>
+          <button type="button" class="polaroid-swatch" data-color="#f5e6e0" style="--sw: #f5e6e0" aria-pressed="false" aria-label="Blush" title="blush"></button>
+          <button type="button" class="polaroid-swatch" data-color="#fffef8" style="--sw: #fffef8" aria-pressed="false" aria-label="White" title="white"></button>
+          <label class="polaroid-swatch polaroid-swatch--custom" title="Custom color">
+            <span class="visually-hidden">Custom color</span>
+            <input type="color" id="polaroidFrameColorInput" value="#f8f3e8" aria-label="Custom frame color" />
+          </label>
+        </div>
+      </div>
       <div class="polaroid-frame" id="polaroidFrame">
         <canvas class="polaroid-canvas" id="polaroidCanvas"></canvas>
         <div class="polaroid-note-area">
@@ -478,8 +489,8 @@
 
   <footer class="footer">
     <div class="footer-inner">
-      <div class="footer-logo">Avani &amp; Asemai · a day in two lives</div>
-      <div class="footer-note">shot on film · developed with love</div>
+      <div class="footer-logo">a day in two lives</div>
+      <div class="footer-note">developed with love</div>
     </div>
   </footer>
 
